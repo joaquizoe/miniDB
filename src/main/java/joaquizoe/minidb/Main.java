@@ -1,41 +1,38 @@
 package joaquizoe.minidb;
 
-import joaquizoe.minidb.storage.*;
+import joaquizoe.minidb.sql.Lexer;
+import joaquizoe.minidb.sql.Parser;
+import joaquizoe.minidb.sql.Token;
+import joaquizoe.minidb.sql.ast.SelectStatement;
+
+import java.util.List;
 
 public class Main {
+    public static void main(String[] args) {
+        String[] queries = {
+                "SELECT * FROM Students WHERE age = 20;",
+                "SELECT * FROM Students WHERE age > 18;",
+                "SELECT * FROM Students WHERE age < 25;",
+                "SELECT * FROM Students WHERE age != 20;",
+                "SELECT * FROM Students WHERE age >= 18;",
+                "SELECT * FROM Students WHERE age <= 25;",
+                "SELECT * FROM Students WHERE age > 18 AND age < 25;",
+                "SELECT * FROM Students WHERE age > 18 OR age < 25;",
+                "SELECT * FROM Students WHERE age >= 18 AND name = 'Alice';"
+        };
 
-    public static void main(String[] args) throws Exception {
+        for(int i = 0; i < queries.length; i++) {
+            Lexer lexer = new Lexer(queries[i]);
 
-        DiskManager disk = new DiskManager("minidb.db");
+            List<Token> tokens = lexer.tokenize();
 
-        // Allocate three pages
-        long page0 = disk.allocatePage();
-        long page1 = disk.allocatePage();
-        long page2 = disk.allocatePage();
+            Parser parser = new Parser(tokens);
 
-        // Create buffer pool
-        BufferPoolManager bpm =
-                new BufferPoolManager(2, disk);
+            SelectStatement statement = parser.parseSelect();
 
-        Page first = bpm.fetchPage(page0);
-        bpm.unpinPage(page0, false);
-
-        Page second = bpm.fetchPage(page1);
-        bpm.unpinPage(page1, false);
-
-        // Triggers LRU replacement
-        Page third = bpm.fetchPage(page2);
-        bpm.unpinPage(page2, false);
-
-        System.out.println("Buffer pool size: "
-                + bpm.getPoolSize());
-
-        System.out.println("Page 2 loaded: "
-                + (third.getPageID() == page2));
-
-        bpm.flushAllPages();
-
-        // Close manually
-        disk.close();
+            System.out.println(statement.getColumns());
+            System.out.println(statement.getTable());
+            System.out.println(statement.getConditions());
+        }
     }
 }
