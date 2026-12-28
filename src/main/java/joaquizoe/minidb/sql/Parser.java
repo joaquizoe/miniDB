@@ -1,9 +1,6 @@
 package joaquizoe.minidb.sql;
 
-import joaquizoe.minidb.sql.ast.ColumnDefinition;
-import joaquizoe.minidb.sql.ast.Condition;
-import joaquizoe.minidb.sql.ast.CreateTableStatement;
-import joaquizoe.minidb.sql.ast.SelectStatement;
+import joaquizoe.minidb.sql.ast.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -112,7 +109,6 @@ public class Parser {
     }
 
     public CreateTableStatement parseCreateTable() {
-        // CREATE TABLE students (column1 int, column2 varchar(10));
         expect(TokenType.CREATE);
         expect(TokenType.TABLE);
 
@@ -163,4 +159,120 @@ public class Parser {
 
         return new CreateTableStatement(tableName.getValue(), columns);
     }
+
+    public InsertStatement parseInsert() {
+        expect(TokenType.INSERT);
+        expect(TokenType.INTO);
+
+        Token tableName = expect(TokenType.IDENTIFIER);
+
+        expect(TokenType.VALUES);
+
+        List<Object> values = new ArrayList<>();
+
+        expect(TokenType.LEFT_PARENTHESES);
+
+        while(peek().getType() != TokenType.RIGHT_PARENTHESES) {
+            Token token = advance();
+
+            if(token.getType() == TokenType.STRING) {
+                values.add(token.getValue());
+            } else if(token.getType() == TokenType.NUMBER) {
+                values.add(Integer.parseInt(token.getValue()));
+            } else {
+                throw new IllegalArgumentException("Invalid INSERT value");
+            }
+
+            if(peek().getType() == TokenType.COMMA) {
+                advance();
+            } else {
+                break;
+            }
+        }
+
+        expect(TokenType.RIGHT_PARENTHESES);
+        expect(TokenType.SEMICOLON);
+        expect(TokenType.EOF);
+
+        return new InsertStatement(tableName.getValue(), values);
+    }
+
+    public UpdateStatement parseUpdate() {
+        expect(TokenType.UPDATE);
+
+        Token tableName = expect(TokenType.IDENTIFIER);
+
+        expect(TokenType.SET);
+
+        Token columnName = expect(TokenType.IDENTIFIER);
+
+        expect(TokenType.EQUALS);
+
+        Token valueToken = advance();
+        Object value = parseValue(valueToken);
+
+        expect(TokenType.WHERE);
+
+        Token whereColumn = expect(TokenType.IDENTIFIER);
+
+        expect(TokenType.EQUALS);
+
+        Token whereValueToken = advance();
+        Object whereValue = parseValue(whereValueToken);
+
+        expect(TokenType.SEMICOLON);
+        expect(TokenType.EOF);
+
+        return new UpdateStatement(tableName.getValue(), columnName.getValue(),
+                value, whereColumn.getValue(), whereValue);
+
+    }
+
+    private Object parseValue(Token token) {
+        if(token.getType() == TokenType.STRING) {
+            return token.getValue();
+        } else if(token.getType() == TokenType.NUMBER) {
+            return Integer.parseInt(token.getValue());
+        } else {
+            throw new IllegalArgumentException("Invalid value");
+        }
+    }
+
+    public DeleteStatement parseDelete() {
+        expect(TokenType.DELETE);
+
+        expect(TokenType.FROM);
+
+        Token tableName = expect(TokenType.IDENTIFIER);
+
+        expect(TokenType.WHERE);
+
+        Token whereColumn = expect(TokenType.IDENTIFIER);
+
+        expect(TokenType.EQUALS);
+
+        Token valueToken = advance();
+        Object value = parseValue(valueToken);
+
+        expect(TokenType.SEMICOLON);
+        expect(TokenType.EOF);
+
+        return new DeleteStatement(tableName.getValue(),
+                whereColumn.getValue(), value);
+    }
+
+    public DropTableStatement parseDropTable() {
+        expect(TokenType.DROP);
+
+        expect(TokenType.TABLE);
+
+        Token tableName = expect(TokenType.IDENTIFIER);
+
+        expect(TokenType.SEMICOLON);
+
+        expect(TokenType.EOF);
+
+        return new DropTableStatement(tableName.getValue());
+    }
 }
+

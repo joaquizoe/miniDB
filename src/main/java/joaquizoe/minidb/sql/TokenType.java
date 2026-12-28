@@ -16,6 +16,7 @@ public enum TokenType {
     DELETE,
     UPDATE,
     SET,
+    DROP,
 
     // Data types
     INT,
