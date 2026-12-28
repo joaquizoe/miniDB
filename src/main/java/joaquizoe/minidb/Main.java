@@ -3,36 +3,32 @@ package joaquizoe.minidb;
 import joaquizoe.minidb.sql.Lexer;
 import joaquizoe.minidb.sql.Parser;
 import joaquizoe.minidb.sql.Token;
+import joaquizoe.minidb.sql.ast.CreateTableStatement;
 import joaquizoe.minidb.sql.ast.SelectStatement;
 
 import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        String[] queries = {
-                "SELECT * FROM Students WHERE age = 20;",
-                "SELECT * FROM Students WHERE age > 18;",
-                "SELECT * FROM Students WHERE age < 25;",
-                "SELECT * FROM Students WHERE age != 20;",
-                "SELECT * FROM Students WHERE age >= 18;",
-                "SELECT * FROM Students WHERE age <= 25;",
-                "SELECT * FROM Students WHERE age > 18 AND age < 25;",
-                "SELECT * FROM Students WHERE age > 18 OR age < 25;",
-                "SELECT * FROM Students WHERE age >= 18 AND name = 'Alice';"
-        };
+        String sql = """
+                CREATE TABLE Students (
+                    id INT,
+                    name VARCHAR(100),
+                    age INT
+                );
+                """;
 
-        for(int i = 0; i < queries.length; i++) {
-            Lexer lexer = new Lexer(queries[i]);
+        Lexer lexer = new Lexer(sql);
 
-            List<Token> tokens = lexer.tokenize();
+        Parser parser = new Parser(lexer.tokenize());
 
-            Parser parser = new Parser(tokens);
+        CreateTableStatement statement = parser.parseCreateTable();
 
-            SelectStatement statement = parser.parseSelect();
+        System.out.println(statement);
+        System.out.println("Table: " + statement.getTableName());
 
-            System.out.println(statement.getColumns());
-            System.out.println(statement.getTable());
-            System.out.println(statement.getConditions());
+        for(var column : statement.getColumns()) {
+            System.out.println(column);
         }
     }
 }

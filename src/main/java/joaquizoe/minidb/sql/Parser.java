@@ -1,6 +1,8 @@
 package joaquizoe.minidb.sql;
 
+import joaquizoe.minidb.sql.ast.ColumnDefinition;
 import joaquizoe.minidb.sql.ast.Condition;
+import joaquizoe.minidb.sql.ast.CreateTableStatement;
 import joaquizoe.minidb.sql.ast.SelectStatement;
 
 import java.util.ArrayList;
@@ -107,5 +109,58 @@ public class Parser {
         expect(TokenType.EOF);
 
         return new SelectStatement(columns, table.getValue(), conditions);
+    }
+
+    public CreateTableStatement parseCreateTable() {
+        // CREATE TABLE students (column1 int, column2 varchar(10));
+        expect(TokenType.CREATE);
+        expect(TokenType.TABLE);
+
+        Token tableName = expect(TokenType.IDENTIFIER);
+
+        List<ColumnDefinition> columns = new ArrayList<>();
+
+        expect(TokenType.LEFT_PARENTHESES);
+
+        while(true) {
+            Token columnName = expect(TokenType.IDENTIFIER);
+
+            Token dataType = advance();
+
+            if(dataType.getType() != TokenType.INT &&
+            dataType.getType() != TokenType.VARCHAR) {
+                throw new IllegalArgumentException("Invalid data type");
+            }
+
+            Integer length = null;
+
+            if(dataType.getType() == TokenType.VARCHAR) {
+                expect(TokenType.LEFT_PARENTHESES);
+
+                Token lengthToken = expect(TokenType.NUMBER);
+                length = Integer.parseInt(lengthToken.getValue());
+
+                if(length <= 0) {
+                    throw new IllegalArgumentException("Invalid VARCHAR size");
+                }
+
+                expect(TokenType.RIGHT_PARENTHESES);
+            }
+
+            columns.add(new ColumnDefinition(columnName.getValue(),
+                    dataType.getValue(), length));
+
+            if(peek().getType() == TokenType.COMMA) {
+                advance();
+            } else {
+                break;
+            }
+        }
+
+        expect(TokenType.RIGHT_PARENTHESES);
+        expect(TokenType.SEMICOLON);
+        expect(TokenType.EOF);
+
+        return new CreateTableStatement(tableName.getValue(), columns);
     }
 }

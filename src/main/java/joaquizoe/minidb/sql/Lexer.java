@@ -154,6 +154,8 @@ public class Lexer {
             case "TABLE" -> TokenType.TABLE;
             case "DELETE" -> TokenType.DELETE;
             case "SET" -> TokenType.SET;
+            case "INT" -> TokenType.INT;
+            case "VARCHAR" -> TokenType.VARCHAR;
             default -> TokenType.IDENTIFIER;
         };
     }

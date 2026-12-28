@@ -17,6 +17,10 @@ public enum TokenType {
     UPDATE,
     SET,
 
+    // Data types
+    INT,
+    VARCHAR,
+
     // Symbols
     STAR,
     COMMA,
