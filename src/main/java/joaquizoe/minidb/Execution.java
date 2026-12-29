@@ -1,9 +1,6 @@
 package joaquizoe.minidb;
 
-import joaquizoe.minidb.sql.ast.ColumnDefinition;
-import joaquizoe.minidb.sql.ast.CreateTableStatement;
-import joaquizoe.minidb.sql.ast.InsertStatement;
-import joaquizoe.minidb.sql.ast.SelectStatement;
+import joaquizoe.minidb.sql.ast.*;
 import joaquizoe.minidb.table.Column;
 import joaquizoe.minidb.table.DataType;
 import joaquizoe.minidb.table.Schema;
@@ -52,6 +49,85 @@ public class Execution {
             return records;
         }
 
+        List<Record> results = new ArrayList<>();
 
+        for(Record record : records) {
+            if(matchesConditions(record, selectStatement.getConditions(), table.getSchema())) {
+                results.add(projectRecord(record, selectStatement, table.getSchema()));
+            }
+        }
+
+        return results;
+    }
+
+    private boolean matchesConditions(Record record,
+                                      List<Condition> conditions, Schema schema) {
+        boolean overall = false;
+        boolean currentGroup = false;
+
+        for(int i = 0; i < conditions.size(); i++) {
+            Condition condition = conditions.get(i);
+
+            boolean matches = matchesCondition(record, condition, schema);
+
+            if(i == 0) {
+                currentGroup = matches;
+            } else if(condition.getLogicalOperator().equals("AND")) {
+                currentGroup = currentGroup && matches;
+            } else if(condition.getLogicalOperator().equals("OR")) {
+                overall = overall || currentGroup;
+                currentGroup = matches;
+            }
+        }
+
+        return overall || currentGroup;
+    }
+
+    private boolean matchesCondition(Record record, Condition condition, Schema schema) {
+        int index = schema.getColumnIndex(condition.getColumn());
+        DataType dataType = schema.getColumn(index).getType();
+
+        Object actual = record.getValue(index);
+        Object expected;
+
+        if(dataType == DataType.INT) {
+            expected = Integer.parseInt(condition.getValue());
+        } else {
+            expected = condition.getValue();
+        }
+
+        int comparison = ((Comparable) actual).compareTo(expected);
+
+        return switch((condition.getOperator())) {
+            case "=" -> comparison == 0;
+            case ">" -> comparison > 0;
+            case ">=" -> comparison >= 0;
+            case "<" -> comparison < 0;
+            case "<=" -> comparison <= 0;
+            case "!=" -> comparison != 0;
+            default -> throw new IllegalArgumentException("Invalid operator");
+        };
+    }
+
+    private Record projectRecord(Record record, SelectStatement selectStatement,
+                                 Schema schema) {
+        if(selectStatement.getColumns().contains("*")) {
+            return record;
+        }
+
+        List<Column> columns = new ArrayList<>();
+        Object[] values = new Object[selectStatement.getColumns().size()];
+
+        for(int i = 0; i < selectStatement.getColumns().size(); i++) {
+            String columnName = selectStatement.getColumns().get(i);
+            int index = schema.getColumnIndex(columnName);
+
+            columns.add(schema.getColumn(index));
+            values[i] = record.getValue(index);
+        }
+
+        Schema newSchema = new Schema(columns);
+
+        return new Record(newSchema, values);
     }
 }
