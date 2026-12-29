@@ -112,4 +112,21 @@ public class Page {
         buffer.putInt(0, getRecordCount() - 1);
         buffer.putInt(4, getFreeSpaceOffset() - recordSize);
     }
+
+    public boolean updateRecord(int recordID, byte[] newRecord) {
+        if(recordID < 0 || recordID >= getRecordCount()) {
+            throw new IllegalArgumentException("Invalid record ID");
+        }
+
+        byte[] oldRecord = readRecord(recordID);
+
+        deleteRecord(recordID);
+
+        if(!insertRecord(newRecord)) {
+            insertRecord(oldRecord);
+            return false;
+        }
+
+        return true;
+    }
 }

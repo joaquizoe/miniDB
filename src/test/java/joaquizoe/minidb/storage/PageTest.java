@@ -148,6 +148,58 @@ class PageTest {
     }
 
     @Test
+    void updateFirstRecord() {
+        byte[] record1 = new byte[100];
+        byte[] record2 = new byte[200];
+        byte[] record3 = new byte[300];
+
+        byte[] newRecord = new byte[400];
+
+        record1[0] = 10;
+        record2[0] = 20;
+        record3[0] = 30;
+
+        newRecord[0] = 40;
+
+
+        page.insertRecord(record1);
+        page.insertRecord(record2);
+        page.insertRecord(record3);
+
+        page.updateRecord(0, newRecord);
+
+        assertArrayEquals(newRecord, page.readRecord(2));
+        assertEquals(920, page.getFreeSpaceOffset());
+        assertEquals(3176, page.getFreeSpace());
+    }
+
+    @Test
+    void updateMiddleRecord() {
+        byte[] record1 = new byte[100];
+        byte[] record2 = new byte[200];
+        byte[] record3 = new byte[300];
+
+        byte[] newRecord = new byte[400];
+
+        record1[0] = 10;
+        record2[0] = 20;
+        record3[0] = 30;
+
+        newRecord[0] = 40;
+
+
+        page.insertRecord(record1);
+        page.insertRecord(record2);
+        page.insertRecord(record3);
+
+        page.updateRecord(1, newRecord);
+
+        assertArrayEquals(newRecord, page.readRecord(2));
+        assertEquals(820, page.getFreeSpaceOffset());
+        assertEquals(3276, page.getFreeSpace());
+    }
+
+    @Test
     void saveAndLoadPage() throws IOException {
         String filename = tempDir.resolve("test.db").toString();
 

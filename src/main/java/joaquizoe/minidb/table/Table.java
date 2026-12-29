@@ -61,6 +61,83 @@ public class Table {
         pageIDs.add(pageID);
     }
 
+    public void deleteRecord(String columnName, Object value) throws IOException {
+        for(long pageID : pageIDs) {
+            Page page = new Page(pageID, diskManager.readPage(pageID));
+            int i = 0;
+
+            while(i < page.getRecordCount()) {
+                byte[] data = page.readRecord(i);
+                Record record = Record.deserialize(schema, data);
+
+                if(record.getValue(columnName).equals(value)) {
+                    page.deleteRecord(i);
+                } else {
+                    i++;
+                }
+            }
+
+            diskManager.writePage(pageID, page.getData());
+        }
+    }
+
+    public void updateRecord(String whereColumn, Object whereValue,
+                             String updateColumn, Object newValue) throws IOException{
+        int whereIndex = schema.getColumnIndex(whereColumn);
+        int updateIndex = schema.getColumnIndex(updateColumn);
+
+        for(long pageID : pageIDs) {
+            Page page = new Page(pageID, diskManager.readPage(pageID));
+            boolean updated = false;
+
+            for(int i = 0; i < page.getRecordCount(); i++) {
+                byte[] data = page.readRecord(i);
+                Record record = Record.deserialize(schema, data);
+
+                if(record.getValue(whereIndex).equals(whereValue)) {
+                    Object[] values = new Object[schema.getColumnCount()];
+
+                    for(int j = 0; j < values.length; j++) {
+                        values[j] = record.getValue(j);
+                    }
+
+                    values[updateIndex] = newValue;
+
+                    Record updatedRecord = new Record(schema, values);
+
+                    if(!page.updateRecord(i, updatedRecord.serialize())) {
+                        throw new IllegalStateException("Not enough space to update record");
+                    }
+
+                    updated = true;
+                }
+            }
+
+            if(updated) {
+                diskManager.writePage(pageID, page.getData());
+            }
+        }
+    }
+
+    public List<Record> findRecords(String columnName, Object value) throws IOException {
+        List<Record> results = new ArrayList<>();
+
+        for(long pageID : pageIDs) {
+            Page page = new Page(pageID, diskManager.readPage(pageID));
+
+            for(int i = 0; i < page.getRecordCount(); i++) {
+                byte[] data = page.readRecord(i);
+                Record record = Record.deserialize(schema, data);
+
+                if(record.getValue(columnName).equals(value)) {
+                    results.add(record);
+                }
+            }
+        }
+
+        return results;
+    }
+
     public List<Record> getAllRecords() throws IOException {
         List<Record> records = new ArrayList<>();
 
