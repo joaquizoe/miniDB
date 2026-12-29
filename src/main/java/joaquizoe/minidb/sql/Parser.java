@@ -39,6 +39,18 @@ public class Parser {
         return advance();
     }
 
+    public Object parse() {
+        return switch(peek().getType()) {
+            case SELECT -> parseSelect();
+            case CREATE -> parseCreateTable();
+            case INSERT -> parseInsert();
+            case UPDATE -> parseUpdate();
+            case DELETE -> parseDelete();
+            case DROP -> parseDropTable();
+            default -> throw new IllegalArgumentException("Unknown SQL statement");
+        };
+    }
+
     public SelectStatement parseSelect() {
         expect(TokenType.SELECT);
 

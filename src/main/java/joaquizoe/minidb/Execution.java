@@ -1,5 +1,7 @@
 package joaquizoe.minidb;
 
+import joaquizoe.minidb.sql.Lexer;
+import joaquizoe.minidb.sql.Parser;
 import joaquizoe.minidb.sql.ast.*;
 import joaquizoe.minidb.table.Column;
 import joaquizoe.minidb.table.DataType;
@@ -58,6 +60,48 @@ public class Execution {
         }
 
         return results;
+    }
+
+    public void execute(UpdateStatement updateStatement) throws IOException {
+        Table table = database.getTable(updateStatement.getTableName());
+
+        table.updateRecord(updateStatement.getWhereColumn(),
+                updateStatement.getWhereValue(),
+                updateStatement.getColumnName(),
+                updateStatement.getValue());
+    }
+
+    public void execute(DeleteStatement deleteStatement) throws IOException {
+        Table table = database.getTable(deleteStatement.getTableName());
+
+        table.deleteRecord(deleteStatement.getWhereColumn(), deleteStatement.getWhereValue());
+    }
+
+    public void execute(DropTableStatement dropTableStatement) {
+        database.deleteTable(dropTableStatement.getTableName());
+    }
+
+    public Object executeSQL(String sql) throws IOException {
+        Lexer lexer = new Lexer(sql);
+        Parser parser = new Parser(lexer.tokenize());
+
+        Object statement = parser.parse();
+
+        if(statement instanceof CreateTableStatement s) {
+            execute(s);
+        } else if(statement instanceof SelectStatement s) {
+            return execute(s);
+        } else if(statement instanceof DropTableStatement s) {
+            execute(s);
+        } else if(statement instanceof UpdateStatement s) {
+            execute(s);
+        } else if(statement instanceof InsertStatement s) {
+            execute(s);
+        } else if(statement instanceof DeleteStatement s) {
+            execute(s);
+        }
+
+        return null;
     }
 
     private boolean matchesConditions(Record record,
