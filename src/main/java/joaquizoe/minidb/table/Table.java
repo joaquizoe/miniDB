@@ -6,6 +6,7 @@ import joaquizoe.minidb.storage.Page;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 
 public class Table {
 
@@ -21,12 +22,23 @@ public class Table {
         this.pageIDs = new ArrayList<>();
     }
 
+    public Table(String name, Schema schema,
+                 DiskManager diskManager, List<Long> pageIDs) {
+        this.name = name;
+        this.schema = schema;
+        this.diskManager = diskManager;
+        this.pageIDs = pageIDs;
+    }
+
     public String getName() {
         return name;
     }
 
     public Schema getSchema() {
         return schema;
+    }
+
+    public List<Long> getPageIDs() {return new ArrayList<>(pageIDs);
     }
 
     public int getPageCount() {
@@ -165,4 +177,3 @@ public class Table {
         return count;
     }
 }
-

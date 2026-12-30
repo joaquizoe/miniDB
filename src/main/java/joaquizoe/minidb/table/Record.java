@@ -2,6 +2,7 @@ package joaquizoe.minidb.table;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 public class Record {
 
@@ -92,5 +93,10 @@ public class Record {
         }
 
         return new Record(schema, values);
+    }
+
+    @Override
+    public String toString() {
+        return Arrays.toString(values);
     }
 }

@@ -101,6 +101,8 @@ public class Execution {
             execute(s);
         }
 
+        database.saveCatalog();
+
         return null;
     }
 
