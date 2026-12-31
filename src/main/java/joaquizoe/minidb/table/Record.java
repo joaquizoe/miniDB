@@ -27,6 +27,10 @@ public class Record {
         return values[index];
     }
 
+    public Object[] getValues(int index) {
+        return values;
+    }
+
     public int getSize() {
         int size = 0;
 

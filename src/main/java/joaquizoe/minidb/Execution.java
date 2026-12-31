@@ -21,66 +21,6 @@ public class Execution {
         this.database = database;
     }
 
-    public void execute(CreateTableStatement createTableStatement) {
-        List<Column> columns = new ArrayList<>();
-
-        for(ColumnDefinition columnDefinition : createTableStatement.getColumns()) {
-            DataType dataType = DataType.valueOf(columnDefinition.getDataType().toUpperCase());
-
-            columns.add(new Column(columnDefinition.getName(), dataType));
-        }
-
-        Schema schema = new Schema(columns);
-
-        database.createTable(createTableStatement.getTableName(), schema);
-    }
-
-    public void execute(InsertStatement insertStatement) throws IOException {
-        Table table = database.getTable(insertStatement.getTableName());
-
-        Object[] values = insertStatement.getValues().toArray();
-
-        table.insertRecord(values);
-    }
-
-    public List<Record> execute(SelectStatement selectStatement) throws IOException {
-        Table table = database.getTable(selectStatement.getTable());
-        List<Record> records = table.getAllRecords();
-
-        if(selectStatement.getConditions().isEmpty()) {
-            return records;
-        }
-
-        List<Record> results = new ArrayList<>();
-
-        for(Record record : records) {
-            if(matchesConditions(record, selectStatement.getConditions(), table.getSchema())) {
-                results.add(projectRecord(record, selectStatement, table.getSchema()));
-            }
-        }
-
-        return results;
-    }
-
-    public void execute(UpdateStatement updateStatement) throws IOException {
-        Table table = database.getTable(updateStatement.getTableName());
-
-        table.updateRecord(updateStatement.getWhereColumn(),
-                updateStatement.getWhereValue(),
-                updateStatement.getColumnName(),
-                updateStatement.getValue());
-    }
-
-    public void execute(DeleteStatement deleteStatement) throws IOException {
-        Table table = database.getTable(deleteStatement.getTableName());
-
-        table.deleteRecord(deleteStatement.getWhereColumn(), deleteStatement.getWhereValue());
-    }
-
-    public void execute(DropTableStatement dropTableStatement) {
-        database.deleteTable(dropTableStatement.getTableName());
-    }
-
     public Object executeSQL(String sql) throws IOException {
         Lexer lexer = new Lexer(sql);
         Parser parser = new Parser(lexer.tokenize());
@@ -104,6 +44,66 @@ public class Execution {
         database.saveCatalog();
 
         return null;
+    }
+
+    private void execute(CreateTableStatement createTableStatement) {
+        List<Column> columns = new ArrayList<>();
+
+        for(ColumnDefinition columnDefinition : createTableStatement.getColumns()) {
+            DataType dataType = DataType.valueOf(columnDefinition.getDataType().toUpperCase());
+
+            columns.add(new Column(columnDefinition.getName(), dataType));
+        }
+
+        Schema schema = new Schema(columns);
+
+        database.createTable(createTableStatement.getTableName(), schema);
+    }
+
+    private void execute(InsertStatement insertStatement) throws IOException {
+        Table table = database.getTable(insertStatement.getTableName());
+
+        Object[] values = insertStatement.getValues().toArray();
+
+        table.insertRecord(values);
+    }
+
+    private List<Record> execute(SelectStatement selectStatement) throws IOException {
+        Table table = database.getTable(selectStatement.getTable());
+        List<Record> records = table.getAllRecords();
+
+        if(selectStatement.getConditions().isEmpty()) {
+            return records;
+        }
+
+        List<Record> results = new ArrayList<>();
+
+        for(Record record : records) {
+            if(matchesConditions(record, selectStatement.getConditions(), table.getSchema())) {
+                results.add(projectRecord(record, selectStatement, table.getSchema()));
+            }
+        }
+
+        return results;
+    }
+
+    private void execute(UpdateStatement updateStatement) throws IOException {
+        Table table = database.getTable(updateStatement.getTableName());
+
+        table.updateRecord(updateStatement.getWhereColumn(),
+                updateStatement.getWhereValue(),
+                updateStatement.getColumnName(),
+                updateStatement.getValue());
+    }
+
+    private void execute(DeleteStatement deleteStatement) throws IOException {
+        Table table = database.getTable(deleteStatement.getTableName());
+
+        table.deleteRecord(deleteStatement.getWhereColumn(), deleteStatement.getWhereValue());
+    }
+
+    private void execute(DropTableStatement dropTableStatement) {
+        database.deleteTable(dropTableStatement.getTableName());
     }
 
     private boolean matchesConditions(Record record,
